@@ -1,7 +1,32 @@
-import * as http from "http";
-import * as crypto from "crypto";
+import * as nodeHttp from "http";
 import { requestUrl } from "obsidian";
 import { GoogleCalendarError } from "../api/errors";
+
+interface LoopbackRequest {
+	url?: string;
+}
+
+interface LoopbackResponse {
+	writeHead(statusCode: number, headers?: Record<string, string>): void;
+	end(data?: string): void;
+}
+
+interface LoopbackAddress {
+	port: number;
+}
+
+interface LoopbackServer {
+	address(): LoopbackAddress | string | null;
+	close(): void;
+	listen(port: number, hostname: string, listeningListener: () => void): void;
+	on(event: "error", listener: (err: Error) => void): void;
+}
+
+interface LoopbackHttpModule {
+	createServer(
+		requestListener: (req: LoopbackRequest, res: LoopbackResponse) => void
+	): LoopbackServer;
+}
 
 const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
@@ -34,19 +59,31 @@ export function hasWriteCalendarScope(grantedScope: string): boolean | null {
 	);
 }
 
-function base64UrlEncode(buffer: Buffer): string {
-	return buffer
-		.toString("base64")
+function base64UrlEncode(bytes: Uint8Array): string {
+	let binary = "";
+	for (let i = 0; i < bytes.length; i++) {
+		binary += String.fromCharCode(bytes[i]);
+	}
+	return btoa(binary)
 		.replace(/\+/g, "-")
 		.replace(/\//g, "_")
 		.replace(/=+$/, "");
 }
 
-function createPkcePair(): { verifier: string; challenge: string } {
-	const verifier = base64UrlEncode(crypto.randomBytes(32));
-	const challenge = base64UrlEncode(
-		crypto.createHash("sha256").update(verifier).digest()
-	);
+function randomBase64Url(byteLength: number): string {
+	const bytes = new Uint8Array(byteLength);
+	window.crypto.getRandomValues(bytes);
+	return base64UrlEncode(bytes);
+}
+
+async function createPkcePair(): Promise<{
+	verifier: string;
+	challenge: string;
+}> {
+	const verifier = randomBase64Url(32);
+	const data = new TextEncoder().encode(verifier);
+	const digest = await window.crypto.subtle.digest("SHA-256", data);
+	const challenge = base64UrlEncode(new Uint8Array(digest));
 	return { verifier, challenge };
 }
 
@@ -192,29 +229,30 @@ async function exchangeCodeForTokens(params: {
  * Runs a desktop loopback OAuth 2.0 + PKCE flow on 127.0.0.1.
  * Opens the Google consent screen in the user's browser and awaits the callback.
  */
-export function authenticateWithGoogle(
+export async function authenticateWithGoogle(
 	clientId: string,
 	clientSecret: string,
 	signal?: AbortSignal
 ): Promise<OAuthTokens> {
 	if (!clientId.trim() || !clientSecret.trim()) {
-		return Promise.reject(
-			new Error("Please enter both your Google client ID and client secret first.")
+		throw new Error(
+			"Please enter both your Google client ID and client secret first."
 		);
 	}
 
 	if (signal?.aborted) {
-		return Promise.reject(new Error("Google authentication was cancelled."));
+		throw new Error("Google authentication was cancelled.");
 	}
 
-	const { verifier, challenge } = createPkcePair();
-	const state = base64UrlEncode(crypto.randomBytes(16));
+	const { verifier, challenge } = await createPkcePair();
+	const state = randomBase64Url(16);
+	const httpModule = nodeHttp as unknown as LoopbackHttpModule;
 
 	return new Promise<OAuthTokens>((resolve, reject) => {
 		let settled = false;
 		let timeoutHandle: number | undefined;
 
-		const cleanup = (srv: http.Server) => {
+		const cleanup = (srv: LoopbackServer) => {
 			if (timeoutHandle !== undefined) {
 				window.clearTimeout(timeoutHandle);
 				timeoutHandle = undefined;
@@ -224,8 +262,8 @@ export function authenticateWithGoogle(
 		};
 
 		const handleCallback = async (
-			req: http.IncomingMessage,
-			res: http.ServerResponse
+			req: LoopbackRequest,
+			res: LoopbackResponse
 		) => {
 			if (!req.url) {
 				res.writeHead(400);
@@ -316,7 +354,7 @@ export function authenticateWithGoogle(
 			}
 		};
 
-		const server = http.createServer((req, res) => {
+		const server = httpModule.createServer((req, res) => {
 			void handleCallback(req, res);
 		});
 
@@ -330,11 +368,11 @@ export function authenticateWithGoogle(
 
 		signal?.addEventListener("abort", onAbort, { once: true });
 
-		server.on("error", (err) => {
+		server.on("error", (err: Error) => {
 			if (!settled) {
 				settled = true;
 				cleanup(server);
-				reject(err);
+				reject(err instanceof Error ? err : new Error(String(err)));
 			}
 		});
 

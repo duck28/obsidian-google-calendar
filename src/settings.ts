@@ -132,22 +132,21 @@ export class GoogleCalendarSettingTab extends PluginSettingTab {
 		);
 
 		if (this.plugin.isConnected()) {
-			authSetting.addButton((btn) =>
-				btn
-					.setButtonText("Disconnect")
-					.setWarning()
-					.onClick(async () => {
-						const tokenToRevoke =
-							this.plugin.settings.refreshToken ||
-							this.plugin.settings.accessToken;
-						await revokeToken(tokenToRevoke);
-						await this.plugin.clearTokens();
-						this.availableCalendars = [];
-						new Notice("Disconnected from Google Calendar.");
-						await this.plugin.refreshSidebarView();
-						this.display();
-					})
-			);
+			authSetting.addButton((btn) => {
+				btn.setButtonText("Disconnect");
+				btn.buttonEl.addClass("mod-warning");
+				btn.onClick(async () => {
+					const tokenToRevoke =
+						this.plugin.settings.refreshToken ||
+						this.plugin.settings.accessToken;
+					await revokeToken(tokenToRevoke);
+					await this.plugin.clearTokens();
+					this.availableCalendars = [];
+					new Notice("Disconnected from Google Calendar.");
+					await this.plugin.refreshSidebarView();
+					this.display();
+				});
+			});
 		}
 	}
 
@@ -206,7 +205,6 @@ export class GoogleCalendarSettingTab extends PluginSettingTab {
 				slider
 					.setLimits(1, 30, 1)
 					.setValue(this.plugin.settings.daysAhead)
-					.setDynamicTooltip()
 					.onChange(async (value) => {
 						this.plugin.settings.daysAhead = value;
 						await this.plugin.saveSettings();

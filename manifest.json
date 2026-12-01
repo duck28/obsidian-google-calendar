@@ -1,8 +1,8 @@
 {
 	"id": "google-calendar-sidebar",
 	"name": "Google Calendar Sidebar",
-	"version": "1.0.0",
-	"minAppVersion": "1.4.0",
+	"version": "1.0.1",
+	"minAppVersion": "1.7.2",
 	"description": "Connect directly to Google Calendar using your own Google Cloud OAuth 2.0 credentials to view upcoming events, create and delete events, and automatically reconnect after sleep.",
 	"author": "Roland Matuz",
 	"authorUrl": "https://github.com/duck28",

@@ -528,7 +528,7 @@ export default class GoogleCalendarPlugin
 		}
 
 		if (leaf) {
-			void workspace.revealLeaf(leaf);
+			await workspace.revealLeaf(leaf);
 		}
 	}
 
