@@ -1,0 +1,40 @@
+{
+	"name": "obsidian-google-calendar",
+	"version": "1.0.0",
+	"description": "Obsidian plugin to connect directly to Google Calendar via OAuth 2.0",
+	"main": "main.js",
+	"author": "Roland Matuz",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/duck28/obsidian-google-calendar.git"
+	},
+	"homepage": "https://github.com/duck28/obsidian-google-calendar#readme",
+	"bugs": {
+		"url": "https://github.com/duck28/obsidian-google-calendar/issues"
+	},
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"typecheck": "tsc -noEmit -skipLibCheck",
+		"lint": "eslint .",
+		"version": "node version-bump.mjs && git add manifest.json versions.json"
+	},
+	"keywords": [
+		"obsidian",
+		"google-calendar",
+		"calendar",
+		"plugin"
+	],
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^20.11.0",
+		"esbuild": "^0.21.5",
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.6.0",
+		"globals": "^17.15.0",
+		"obsidian": "^1.5.8",
+		"tslib": "^2.6.2",
+		"typescript": "^5.4.5",
+		"typescript-eslint": "^8.74.0"
+	}
+}
