@@ -200,6 +200,16 @@
 	color: var(--text-on-accent);
 }
 
+.gcal-status-row {
+	border-top: none;
+	padding: 0;
+}
+
+.gcal-status-row .gcal-settings-status {
+	width: 100%;
+	margin-bottom: 0;
+}
+
 .gcal-settings-status {
 	padding: 8px 12px;
 	border-radius: var(--radius-s);
