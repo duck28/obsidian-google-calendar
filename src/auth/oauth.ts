@@ -169,7 +169,7 @@ async function postTokenRequest(
 		);
 	}
 
-	let data: GoogleTokenResponse = {};
+	let data: GoogleTokenResponse;
 	try {
 		data = (response.json ?? {}) as GoogleTokenResponse;
 	} catch {
