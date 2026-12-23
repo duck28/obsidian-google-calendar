@@ -241,7 +241,7 @@ export class GoogleCalendarClient {
 			return undefined as T;
 		}
 
-		let data: unknown = {};
+		let data: unknown;
 		try {
 			data = response.json ?? {};
 		} catch {

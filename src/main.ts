@@ -512,7 +512,7 @@ export default class GoogleCalendarPlugin
 
 	async activateSidebarView(): Promise<void> {
 		const { workspace } = this.app;
-		let leaf: WorkspaceLeaf | null = null;
+		let leaf: WorkspaceLeaf | null;
 		const leaves = workspace.getLeavesOfType(VIEW_TYPE_GOOGLE_CALENDAR);
 
 		if (leaves.length > 0) {
